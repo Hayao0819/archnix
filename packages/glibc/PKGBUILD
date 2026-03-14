@@ -1,0 +1,9 @@
+pkgname=glibc
+pkgver=2.41
+pkgrel=1
+pkgdesc='GNU C Library'
+arch=('x86_64')
+url='https://www.gnu.org/software/libc'
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('linux-api-headers>=4.10' 'tzdata' 'filesystem')
+provides=('glibc=${pkgver}')

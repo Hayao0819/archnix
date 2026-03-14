@@ -1,0 +1,111 @@
+# /etc/services - Internet network services list
+# From IANA Service Name and Transport Protocol Port Number Registry
+# https://www.iana.org/assignments/service-names-port-numbers
+tcpmux		1/tcp				# TCP port service multiplexer
+echo		7/tcp
+echo		7/udp
+discard		9/tcp		sink null
+discard		9/udp		sink null
+systat		11/tcp		users
+daytime		13/tcp
+daytime		13/udp
+netstat		15/tcp
+qotd		17/tcp		quote
+chargen		19/tcp		ttytst source
+chargen		19/udp		ttytst source
+ftp-data	20/tcp
+ftp		21/tcp
+ssh		22/tcp				# SSH Remote Login Protocol
+telnet		23/tcp
+smtp		25/tcp		mail
+time		37/tcp		timserver
+time		37/udp		timserver
+whois		43/tcp		nicname
+tacacs		49/tcp
+tacacs		49/udp
+domain		53/tcp				# Domain Name Server
+domain		53/udp
+bootps		67/udp				# BOOTP server
+bootpc		68/udp				# BOOTP client
+tftp		69/udp
+gopher		70/tcp
+finger		79/tcp
+http		80/tcp		www		# WorldWideWeb HTTP
+kerberos	88/tcp		kerberos5 krb5 kerberos-sec
+kerberos	88/udp		kerberos5 krb5 kerberos-sec
+pop3		110/tcp		pop-3		# POP version 3
+sunrpc		111/tcp		portmapper rpcbind
+sunrpc		111/udp		portmapper rpcbind
+auth		113/tcp		authentication tap ident
+nntp		119/tcp		readnews untp	# USENET News Transfer Protocol
+ntp		123/udp				# Network Time Protocol
+epmap		135/tcp		loc-srv		# DCE endpoint resolution
+netbios-ns	137/udp				# NETBIOS Name Service
+netbios-dgm	138/udp				# NETBIOS Datagram Service
+netbios-ssn	139/tcp				# NETBIOS session service
+imap		143/tcp		imap2		# Langstrumpf
+snmp		161/udp				# Simple Net Mgmt Protocol
+snmptrap	162/udp		snmp-trap
+bgp		179/tcp				# Border Gateway Protocol
+irc		194/tcp				# Internet Relay Chat
+ldap		389/tcp			# Lightweight Directory Access Protocol
+ldap		389/udp
+https		443/tcp				# http protocol over TLS/SSL
+https		443/udp
+microsoft-ds	445/tcp				# Microsoft Naked CIFS
+microsoft-ds	445/udp
+kpasswd		464/tcp
+kpasswd		464/udp
+submissions	465/tcp		smtps urd	# Message Submission over TLS
+isakmp		500/udp				# IPsec key management
+exec		512/tcp
+login		513/tcp
+shell		514/tcp		cmd		# no strstrships used
+syslog		514/udp
+printer		515/tcp		spooler
+talk		517/udp
+ntalk		518/udp
+route		520/udp		router routed
+nntps		563/tcp		snntp		# NNTP over SSL
+ldaps		636/tcp				# LDAP over SSL
+ldaps		636/udp
+submission	587/tcp				# Message Submission
+ldp		646/tcp				# Label Distribution Protocol
+ldp		646/udp
+rsync		873/tcp
+ftps-data	989/tcp				# FTP over SSL (data)
+ftps		990/tcp				# FTP over SSL
+telnets		992/tcp				# Telnet over SSL
+imaps		993/tcp				# IMAP over SSL
+pop3s		995/tcp				# POP-3 over SSL
+openvpn		1194/tcp
+openvpn		1194/udp
+ms-sql-s	1433/tcp			# Microsoft SQL Server
+ms-sql-s	1433/udp
+ms-sql-m	1434/tcp			# Microsoft SQL Monitor
+ms-sql-m	1434/udp
+l2tp		1701/udp			# Layer 2 Tunnelling Protocol
+pptp		1723/tcp			# Point-to-point tunnelling protocol
+mqtt		1883/tcp			# Message Queuing Telemetry Transport
+nfs		2049/tcp	nfsd
+nfs		2049/udp	nfsd
+mysql		3306/tcp
+rdp		3389/tcp	ms-wbt-server	# Microsoft Remote Desktop Protocol
+svn		3690/tcp	subversion
+epmd		4369/tcp			# Erlang Port Mapper Daemon
+sip		5060/tcp			# Session Initiation Protocol
+sip		5060/udp
+sip-tls		5061/tcp
+xmpp-client	5222/tcp	jabber-client	# XMPP Client Connection
+xmpp-server	5269/tcp	jabber-server	# XMPP Server Connection
+postgresql	5432/tcp	postgres
+amqp		5672/tcp
+vnc-server	5900/tcp			# VNC Server
+vnc-server	5900/udp
+x11		6000/tcp	x11-0		# X Window System
+redis		6379/tcp
+http-alt	8080/tcp	webcache	# HTTP Alternate
+http-alt	8080/udp
+tor-socks	9050/tcp			# Tor SOCKS Proxy
+git		9418/tcp			# Git pack transfer service
+hkp		11371/tcp			# OpenPGP HTTP Keyserver

@@ -1,0 +1,59 @@
+# /etc/protocols - Internet (IP) protocols
+# From IANA protocol number assignments
+# https://www.iana.org/assignments/protocol-numbers
+ip	0	IP		# internet protocol, pseudo protocol number
+hopopt	0	HOPOPT		# hop-by-hop options
+icmp	1	ICMP		# internet control message protocol
+igmp	2	IGMP		# internet group management protocol
+ggp	3	GGP		# gateway-gateway protocol
+ipencap	4	IP-ENCAP	# IP encapsulated in IP
+st	5	ST		# ST datagram mode
+tcp	6	TCP		# transmission control protocol
+egp	8	EGP		# exterior gateway protocol
+igp	9	IGP		# any private interior gateway
+pup	12	PUP		# PARC universal packet protocol
+udp	17	UDP		# user datagram protocol
+hmp	20	HMP		# host monitoring protocol
+xns-idp	22	XNS-IDP		# Xerox NS IDP
+rdp	27	RDP		# reliable datagram protocol
+iso-tp4	29	ISO-TP4		# ISO Transport Protocol Class 4
+dccp	33	DCCP		# Datagram Congestion Control Protocol
+xtp	36	XTP		# Xpress Transfer Protocol
+ddp	37	DDP		# Datagram Delivery Protocol
+idpr-cmtp	38	IDPR-CMTP	# IDPR Control Message Transport
+ipv6	41	IPv6		# internet protocol, version 6
+ipv6-route	43	IPv6-Route	# routing header for IPv6
+ipv6-frag	44	IPv6-Frag	# fragment header for IPv6
+idrp	45	IDRP		# Inter-Domain Routing Protocol
+rsvp	46	RSVP		# resource reservation protocol
+gre	47	GRE		# General Routing Encapsulation
+esp	50	IPSEC-ESP	# Encap Security Payload
+ah	51	IPSEC-AH	# Authentication Header
+skip	57	SKIP		# SKIP
+ipv6-icmp	58	IPv6-ICMP	# ICMP for IPv6
+ipv6-nonxt	59	IPv6-NoNxt	# no next header for IPv6
+ipv6-opts	60	IPv6-Opts	# destination options for IPv6
+rspf	73	RSPF CPHB	# Radio Shortest Path First
+vmtp	81	VMTP		# Versatile Message Transaction Protocol
+eigrp	88	EIGRP		# Enhanced Interior Routing Protocol
+ospf	89	OSPFIGP		# Open Shortest Path First IGP
+ax.25	93	AX.25		# AX.25 Frames
+ipip	94	IPIP		# IP-within-IP Encapsulation Protocol
+etherip	97	ETHERIP		# Ethernet-within-IP Encapsulation
+encap	98	ENCAP		# Yet Another IP encapsulation
+pim	103	PIM		# Protocol Independent Multicast
+ipcomp	108	IPCOMP		# IP Payload Compression Protocol
+vrrp	112	VRRP		# Virtual Router Redundancy Protocol
+l2tp	115	L2TP		# Layer Two Tunneling Protocol
+isis	124	ISIS		# IS-IS over IPv4
+sctp	132	SCTP		# Stream Control Transmission Protocol
+fc	133	FC		# Fibre Channel
+mobility-header	135	Mobility-Header	# Mobility Header
+udplite	136	UDPLite		# UDP-Lite
+mpls-in-ip	137	MPLS-in-IP	# MPLS-in-IP
+manet	138	manet		# MANET Protocols
+hip	139	HIP		# Host Identity Protocol
+shim6	140	Shim6		# Shim6 Protocol
+wesp	141	WESP		# Wrapped Encapsulating Security Payload
+rohc	142	ROHC		# Robust Header Compression
+ethernet	143	Ethernet	# Ethernet

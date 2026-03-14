@@ -1,0 +1,12 @@
+result
+result-*
+repo/*.pkg.tar.zst
+repo/*.db*
+repo/*.files*
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.direnv/
+.claude/settings.local.json
