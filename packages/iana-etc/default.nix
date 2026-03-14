@@ -21,7 +21,9 @@ in {
     inherit tarball version;
     pname = "iana-etc";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
     arch = "any";
+    pkgdesc = "IANA protocol and port number assignments (/etc/protocols and /etc/services)";
+    url = "https://www.iana.org/protocols";
+    license = [ "custom:none" ];
   };
 }

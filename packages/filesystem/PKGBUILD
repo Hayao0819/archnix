@@ -1,8 +1,0 @@
-pkgname=filesystem
-pkgver=2025.10.12
-pkgrel=1
-pkgdesc='Base Arch Linux files'
-arch=('any')
-url='https://archlinux.org'
-license=('GPL-3.0-or-later')
-depends=('iana-etc')

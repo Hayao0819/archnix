@@ -1,9 +1,0 @@
-pkgname=gcc-libs
-pkgver=14.2.0
-pkgrel=1
-pkgdesc='Runtime libraries shipped by GCC'
-arch=('x86_64')
-url='https://gcc.gnu.org'
-license=('GPL-3.0-or-later' 'GFDL-1.3-or-later' 'custom')
-depends=('glibc>=2.27')
-provides=('gcc-libs=${pkgver}' 'libasan.so' 'libatomic.so' 'libgcc_s.so' 'libgomp.so' 'libitm.so' 'liblsan.so' 'libquadmath.so' 'libstdc++.so' 'libtsan.so' 'libubsan.so')

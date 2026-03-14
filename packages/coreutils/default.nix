@@ -65,6 +65,9 @@ in {
     inherit tarball version;
     pname = "coreutils";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
+    pkgdesc = "The basic file, shell and text manipulation utilities of the GNU operating system";
+    url = "https://www.gnu.org/software/coreutils/";
+    license = [ "GPL-3.0-or-later" ];
+    depends = [ "acl" "attr" "glibc" "gmp" "libcap" "openssl" ];
   };
 }

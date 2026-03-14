@@ -1,7 +1,0 @@
-pkgname=tzdata
-pkgver=2025a
-pkgrel=1
-pkgdesc='Sources for time zone and daylight saving time data'
-arch=('x86_64')
-url='https://www.iana.org/time-zones'
-license=('custom: public domain')

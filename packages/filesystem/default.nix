@@ -130,8 +130,8 @@ let
     echo "Arch Linux" > $out/etc/arch-release
 
     cat > $out/etc/os-release <<'EOF'
-    NAME="Arch Linux"
-    PRETTY_NAME="Arch Linux"
+    NAME="ArchNix Linux"
+    PRETTY_NAME="ArchNix Linux"
     ID=arch
     BUILD_ID=rolling
     ANSI_COLOR="38;2;23;147;209"
@@ -229,7 +229,10 @@ in {
     inherit tarball version;
     pname = "filesystem";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
     arch = "any";
+    pkgdesc = "Base ArchNix Linux files";
+    url = "https://archlinux.org";
+    license = [ "GPL-3.0-or-later" ];
+    depends = [ "iana-etc" ];
   };
 }

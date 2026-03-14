@@ -71,6 +71,8 @@ in {
     inherit tarball version;
     pname = "tzdata";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
+    pkgdesc = "Sources for time zone and daylight saving time data";
+    url = "https://www.iana.org/time-zones";
+    license = [ "custom: public domain" ];
   };
 }

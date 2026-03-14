@@ -1,7 +1,0 @@
-pkgname=iana-etc
-pkgver=20250306
-pkgrel=1
-pkgdesc='IANA protocol and port number assignments (/etc/protocols and /etc/services)'
-arch=('any')
-url='https://www.iana.org/protocols'
-license=('custom:none')

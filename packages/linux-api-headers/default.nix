@@ -42,6 +42,8 @@ in {
     inherit tarball version;
     pname = "linux-api-headers";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
+    pkgdesc = "Kernel headers sanitized for use in userspace";
+    url = "https://www.kernel.org";
+    license = [ "GPL-2.0-only" ];
   };
 }

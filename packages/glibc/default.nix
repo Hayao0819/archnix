@@ -52,9 +52,23 @@ let
       mkdir -p $out/etc/ld.so.conf.d
       mkdir -p $out/usr/lib/locale
 
-      # ld-linux symlink
+      # glibc installs runtime .so files to lib64/ (slibdir).
+      # Move them to usr/lib/ for Arch-style usr-merge.
+      if [ -d "$out/lib64" ]; then
+        mkdir -p $out/usr/lib
+        for f in $out/lib64/*; do
+          # Skip if it's a symlink (e.g., ld-linux -> /usr/lib/...)
+          if [ -L "$f" ]; then
+            continue
+          fi
+          mv "$f" $out/usr/lib/
+        done
+        rm -rf $out/lib64
+      fi
+
+      # Compat symlink: /lib64/ld-linux-x86-64.so.2 -> /usr/lib/...
       mkdir -p $out/lib64
-      ln -sf /usr/lib/ld-linux-x86-64.so.2 $out/lib64/ld-linux-x86-64.so.2 || true
+      ln -sf /usr/lib/ld-linux-x86-64.so.2 $out/lib64/ld-linux-x86-64.so.2
     '';
   };
 
@@ -68,10 +82,9 @@ let
       if [ -d "${built}/etc" ]; then
         cp -a ${built}/etc staging/etc
       fi
-      mkdir -p staging/usr/lib staging/lib64
-      if [ -f staging/usr/lib/ld-linux-x86-64.so.2 ]; then
-        ln -sf /usr/lib/ld-linux-x86-64.so.2 staging/lib64/ld-linux-x86-64.so.2
-      fi
+      # /lib64/ld-linux-x86-64.so.2 compat symlink
+      mkdir -p staging/lib64
+      ln -sf /usr/lib/ld-linux-x86-64.so.2 staging/lib64/ld-linux-x86-64.so.2
     '';
   };
 
@@ -81,6 +94,9 @@ in {
     inherit tarball version;
     pname = "glibc";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
+    pkgdesc = "GNU C Library";
+    url = "https://www.gnu.org/software/libc";
+    license = [ "GPL-2.0-or-later" "LGPL-2.1-or-later" ];
+    depends = [ "linux-api-headers>=4.10" "tzdata" "filesystem" ];
   };
 }

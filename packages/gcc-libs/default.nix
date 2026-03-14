@@ -105,6 +105,10 @@ in {
     inherit tarball version;
     pname = "gcc-libs";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
+    pkgdesc = "Runtime libraries shipped by GCC";
+    url = "https://gcc.gnu.org";
+    license = [ "GPL-3.0-or-later" "GFDL-1.3-or-later" "custom" ];
+    depends = [ "glibc>=2.27" ];
+    provides = [ "libatomic.so" "libgcc_s.so" "libgomp.so" "libitm.so" "libquadmath.so" "libstdc++.so" ];
   };
 }
