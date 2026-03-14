@@ -9,7 +9,11 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      lib = pkgs.lib;
       mkArchPackage = import ./lib/mkArchPackage.nix { inherit pkgs; };
+      mkArchFromPKGBUILD = import ./lib/mkArchFromPKGBUILD.nix {
+        inherit pkgs lib mkArchPackage;
+      };
       mkRootfs = import ./lib/mkRootfs.nix { inherit pkgs; };
       mkRepo = import ./lib/mkRepo.nix { inherit pkgs; };
       mkContainerImage = import ./lib/mkContainerImage.nix { inherit pkgs; };
@@ -28,10 +32,14 @@
       };
 
       gcc-libs = import ./packages/gcc-libs { inherit pkgs mkArchPackage; };
+      ncurses = import ./packages/ncurses { inherit pkgs mkArchPackage; };
+      readline = import ./packages/readline { inherit pkgs mkArchPackage; };
       coreutils = import ./packages/coreutils { inherit pkgs mkArchPackage; };
+      bash = import ./packages/bash { inherit pkgs mkArchPackage; };
 
       packageDefs = {
-        inherit filesystem linux-api-headers iana-etc tzdata glibc gcc-libs coreutils;
+        inherit filesystem linux-api-headers iana-etc tzdata glibc gcc-libs
+                ncurses readline coreutils bash;
       };
 
       packageNames = builtins.attrNames packageDefs;
@@ -65,5 +73,7 @@
         container-image = containerImage;
         default = containerImage;
       };
+
+      lib.${system} = { inherit mkArchFromPKGBUILD; };
     };
 }
