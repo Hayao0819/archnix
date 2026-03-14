@@ -1,10 +1,35 @@
 # 既知の問題
 
-本ドキュメントでは、ArchNix の3つの設計要件に対する現状の問題点を記録する。
+本ドキュメントでは、ArchNix の設計上の問題点と修正済みの問題を記録する。
 
-## 1. Arch Linux 互換性
+## 未解決の問題
 
-### 1.1 `.MTREE` が未生成
+### 1. Stage 1 ビルドでのライブラリ依存がコンテナに反映されない
+
+各パッケージの Stage 1 ビルドは nixpkgs の `buildInputs` でライブラリを解決している
+（例: bash は `pkgs.readline` と `pkgs.ncurses` をリンク）。
+しかし Stage 2 の patchelf は RPATH を `/usr/lib` に書き換えるだけであり、
+対応するライブラリがコンテナの rootfs に存在するかどうかは Nix レベルでは検証されない。
+
+**影響:** あるパッケージが依存するライブラリの archnix パッケージが未実装の場合、
+コンテナ内で `error while loading shared libraries: libXXX.so` が発生する。
+bash の `libreadline.so.8` 欠落（ncurses/readline パッケージ未実装時）がこの典型例。
+
+**根本原因:** Nix のビルド依存（`buildInputs`）と Arch のランタイム依存（`depends`）が
+別系統で管理されており、両者の整合性を Nix の型システムやビルドグラフで保証する仕組みがない。
+
+**現在の回避策:** 新パッケージ追加時は、`ldd` 等でリンク先の共有ライブラリを確認し、
+対応する archnix パッケージが実装済みであることを手動で確認する。
+
+### 2. glibc バージョンの nixpkgs 追従が必要
+
+Stage 1 で nixpkgs の stdenv を使ってビルドされたバイナリは、nixpkgs の glibc
+（現在 2.42）のシンボルバージョンに依存する。rootfs に含まれる glibc のバージョンが
+これより古いと `GLIBC_2.xx not found` エラーが発生する。
+
+**回避策:** `packages/glibc/default.nix` のバージョンを nixpkgs の glibc と一致させる。
+
+### 3. `.MTREE` が未生成
 
 pacman はパッケージインストール時に `.MTREE` ファイルを使用してファイルの整合性を検証する（`pacman -Qk`）。
 現在の `mkArch`（`lib/mkArchPackage.nix`）は `.PKGINFO` のみ生成し、`.MTREE` を含めていない。
@@ -13,137 +38,59 @@ pacman はパッケージインストール時に `.MTREE` ファイルを使用
 
 **修正方針:** `bsdtar` でアーカイブ作成前に `LANG=C bsdtar -czf .MTREE --format=mtree ...` で生成する。
 
-### 1.2 `.PKGINFO` の `size` が常に 0
-
-```
-size = 0
-```
-
-インストール済みサイズが常に 0 と記録される。pacman はこの値をディスク使用量の計算に使用する。
-
-**修正方針:** tarball 内の全ファイルサイズを `du -sb` 等で合算し、`size` に設定する。
-
-### 1.3 `.PKGINFO` フィールドの不足
-
-現在の `.PKGINFO` に含まれないフィールド:
-
-- `license` — ライセンス情報
-- `group` — パッケージグループ（`base`, `base-devel` 等）
-- `provides` — 提供する仮想パッケージ
-- `conflict` — 競合パッケージ
-- `replaces` — 置き換えるパッケージ
-- `backup` — pacman が保護する設定ファイル
-
-### 1.4 depends メタデータとビルド実態の不一致
-
-coreutils の PKGBUILD は `depends=(acl attr glibc gmp libcap openssl)` を宣言するが、
-ビルド時は `--without-openssl --without-gmp` で無効化している。
-
-```
-# PKGBUILD declares:
-depend = acl
-depend = gmp
-depend = openssl
-
-# But build uses:
-configureFlags = [ "--without-openssl" "--without-gmp" ];
-```
-
-**影響:** pacman が不要な依存パッケージのインストールを要求する。
-
-**修正方針:** PKGBUILD の `depends` をビルド実態に合わせて修正する（`glibc` のみにする等）。
-
-## 2. ビルド成果物の Nix 依存除去
-
-### 2.1 patchelf がELFバイナリの書き換えに失敗している（致命的）
-
-**現象:** Stage 2 (`mkTarball`) で patchelf が実行されるが、実際にはバイナリが書き換えられていない。
-
-```
-# coreutils: interpreter が nix store のまま
-$ readelf -l usr/bin/ls | grep interpreter
-  [Requesting program interpreter: /nix/store/...-glibc-2.42-51/lib/ld-linux-x86-64.so.2]
-
-# coreutils: RUNPATH も nix store のまま
-$ readelf -d usr/bin/ls | grep RUNPATH
-  RUNPATH: [/nix/store/...-coreutils-9.6/lib:/nix/store/...-glibc-2.42-51/lib:...]
-
-# gcc-libs: libstdc++.so.6 の RUNPATH も nix store のまま
-$ readelf -d usr/lib/libstdc++.so.6 | grep RUNPATH
-  RUNPATH: [/nix/store/...-gcc-libs-14.2.0/lib:/nix/store/...-glibc-2.42-51/lib]
-```
-
-**根本原因:** `cp -a` が nix store の読み取り専用パーミッションを保持するため、
-patchelf がファイルを書き換えられずにエラーとなる。`|| true` でエラーが握り潰されている。
-
-```nix
-# lib/mkArchPackage.nix の問題箇所
-patchelf --set-interpreter /usr/lib/ld-linux-x86-64.so.2 "$f" 2>/dev/null || true
-patchelf --set-rpath /usr/lib "$f" 2>/dev/null || true
-```
-
-**影響を受けるパッケージ:**
-
-| パッケージ | interpreter | RUNPATH | 原因 |
-|-----------|-------------|---------|------|
-| glibc | ✅ FHS | ✅ FHS | ソースビルドのため影響なし |
-| gcc-libs | N/A (共有ライブラリ) | ❌ nix store | patchelf 失敗 |
-| coreutils | ❌ nix store | ❌ nix store | patchelf 失敗 |
-| filesystem, iana-etc, tzdata, linux-api-headers | N/A | N/A | ELF バイナリなし |
-
-**修正方針:** `mkTarball` でファイルコピー後、patchelf 前に `chmod -R u+w staging` を追加する。
-
-### 2.2 ELF バイナリに埋め込まれた nix store パス文字列
+### 4. ELF バイナリに埋め込まれた nix store パス文字列
 
 patchelf は ELF ヘッダ（interpreter, RPATH/RUNPATH）のみを書き換える。
-バイナリのデータセクションに埋め込まれた nix store パス文字列（`__FILE__` マクロ由来のデバッグ情報、
-assert メッセージ等）は patchelf では除去できない。
-
-```
-$ strings usr/bin/ls | grep /nix/store
-/nix/store/...-glibc-2.42-51-dev/include/bits
-/nix/store/...-glibc-2.42-51-dev/include/sys
-/nix/store/...-gcc-15.2.0/lib/gcc/x86_64-unknown-linux-gnu/15.2.0/include
-```
+バイナリのデータセクションに埋め込まれた nix store パス文字列（`__FILE__` マクロ由来のデバッグ情報等）
+は patchelf では除去できない。
 
 **影響:** 実行時の動作には影響しない（参照先はヘッダファイルのパスであり、ランタイム依存ではない）。
 ただし `strings` で検査すると nix store パスが検出される。
 
-**修正方針（任意）:**
-- ビルド時に `-g0`（デバッグ情報なし）を指定する
-- `strip` でデバッグセクションを除去する
-- または許容する（実行時影響なし）
+**修正方針（任意）:** ビルド時に `-g0` を指定するか、`strip` でデバッグセクションを除去する。
 
-## 3. Nix による純粋性保証
-
-### 3.1 `.PKGINFO` の `builddate` が非再現的
-
-```nix
-builddate = $(date +%s)
-```
+### 5. `.PKGINFO` の `builddate` が非再現的
 
 `date +%s` は実行時の現在時刻を返すため、ビルドごとに異なる値が生成される。
-Nix はデリベーションの出力内容を検証しない（content-addressed ではない）ため
-キャッシュ破壊は起きないが、同一入力からのビルドがビット再現可能ではない。
+同一入力からのビルドがビット再現可能ではない。
 
-**修正方針:** `$SOURCE_DATE_EPOCH` を使用する（Nix サンドボックスで自動設定される）。
+**修正方針:** `$SOURCE_DATE_EPOCH` を使用する。
 
-```nix
-builddate = ''${SOURCE_DATE_EPOCH:-0}
-```
+## 修正済みの問題
 
-### 3.2 PKGBUILD の `source` コマンドによる depends 抽出が脆弱
+### [FIXED] patchelf がファイル書き換えに失敗する
 
-```bash
-(source "${pkgbuild}" 2>/dev/null && for d in "''${depends[@]}"; do echo "depend = $d"; done) >> .PKGINFO || true
-```
+`cp -a` が nix store の読み取り専用パーミッションを保持するため、
+patchelf がファイルを書き換えられずにエラーとなっていた。`|| true` でエラーが握り潰されていた。
 
-この方法は以下のケースで失敗する:
+**修正:** `mkTarball` で patchelf 実行前に `chmod -R u+w staging` を追加。
 
-- PKGBUILD 内で未定義の変数を参照している場合
-- `depends` が条件分岐で動的に決定される場合
-- PKGBUILD が外部コマンド（`pacman`, `makepkg` 等）に依存している場合
+### [FIXED] ld-linux の RUNPATH アサーション失敗
 
-**影響:** depends の抽出が不完全になるか、サイレントに失敗する可能性がある。
+patchelf が `ld-linux-x86-64.so.2` に対して `--set-rpath /usr/lib` を設定すると、
+glibc ブートストラップ時に `Assertion 'info[DT_RUNPATH] == NULL' failed!` が発生していた。
 
-**修正方針:** Nix 側で depends リストを直接定義し、PKGBUILD からの抽出に頼らない。
+**修正:** `ld-linux-*` ファイルに対しては `--remove-rpath` を使用するよう分岐を追加。
+
+### [FIXED] glibc ランタイム .so が lib64/ に残留
+
+glibc の `make install` は x86_64 ではランタイム .so ファイルを `$DESTDIR/lib64/` に配置する。
+以前はこのディレクトリの処理が不完全で、`ld-linux-x86-64.so.2` がシンボリックリンクで上書きされていた。
+
+**修正:** `installPhase` で `lib64/` 内の実ファイルを `usr/lib/` に移動してから互換シンボリックリンクを作成。
+
+### [FIXED] `.PKGINFO` の `size` が常に 0
+
+**修正:** `du -sb` でインストール済みサイズを計算するように変更。
+
+### [FIXED] `.PKGINFO` フィールドの不足
+
+license, provides, conflict, replaces, backup, group フィールドが欠落していた。
+
+**修正:** `mkArch` が Nix 引数として全メタデータを受け取り、`.PKGINFO` に出力するように変更。
+
+### [FIXED] PKGBUILD の `source` コマンドによる depends 抽出が脆弱
+
+PKGBUILD を bash で `source` して depends を動的に抽出する方法は不安定だった。
+
+**修正:** パッケージメタデータを Nix 側で直接定義する方式に変更。PKGBUILD ファイルは不要になった。

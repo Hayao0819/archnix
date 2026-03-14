@@ -1,103 +1,121 @@
-# pkgbuild2nix
+# mkArchFromPKGBUILD
 
 ## 概要
 
-任意の Arch Linux PKGBUILD を読み取り、Tony Finn 方式の 3ステージパイプライン
-（`default.nix` + 簡略 `PKGBUILD`）を自動生成する Python CLI ツール。
+PKGBUILD ファイルから直接 Arch パッケージをビルドする純 Nix 関数。
+IFD (Import From Derivation) で PKGBUILD を bash+jq でパースし、
+既存の 3 ステージパイプライン（mkTarball/mkArch）を駆動する。
+
+以前の Python 製 `pkgbuild2nix` コードジェネレータを置き換えたもの。
+コード生成ではなくランタイム関数として動作するため、PKGBUILD の変更が即座に反映される。
 
 ## 使い方
 
-```bash
-# ローカル PKGBUILD から変換
-python -m pkgbuild2nix /path/to/PKGBUILD -o packages/mypackage/
+### 基本
 
-# Arch 公式リポジトリから取得して変換
-python -m pkgbuild2nix --from-repo core/glibc -o packages/glibc/
+```nix
+# flake.nix から
+mkArchFromPKGBUILD = import ./lib/mkArchFromPKGBUILD.nix {
+  inherit pkgs lib mkArchPackage;
+};
 
-# AUR から取得して変換
-python -m pkgbuild2nix --from-aur yay -o packages/yay/
-
-# ドライラン（stdout に出力、ファイル書き込みなし）
-python -m pkgbuild2nix /path/to/PKGBUILD --dry-run
+newpkg = mkArchFromPKGBUILD { pkgbuild = ./packages/newpkg/PKGBUILD; };
+# → { built, tarball, arch }
 ```
 
-## CLI オプション
+### カスタマイズ付き
 
-| オプション | 説明 |
-|------------|------|
-| `PKGBUILD` | パスを指定（位置引数） |
-| `-o`, `--output DIR` | 出力ディレクトリ（デフォルト: `packages/<pkgname>/`） |
-| `--from-repo [REPO/]PKGNAME` | Arch 公式リポからフェッチ |
-| `--from-aur PKGNAME` | AUR からフェッチ |
-| `--dry-run` | 生成内容を stdout に表示 |
-
-## モジュール構成
-
-```
-tools/pkgbuild2nix/pkgbuild2nix/
-├── __init__.py       # バージョン定義
-├── __main__.py       # CLI エントリーポイント
-├── parser.py         # PKGBUILD パーサー
-├── depmap.py         # Arch→nixpkgs 依存マッピング
-├── sources.py        # ソース URL → Nix fetcher 変換
-└── generator.py      # flake.nix / PKGBUILD テンプレート生成
+```nix
+newpkg = mkArchFromPKGBUILD {
+  pkgbuild = ./PKGBUILD;
+  extraNativeBuildInputs = with pkgs; [ cmake ];
+  extraBuildInputs = with pkgs; [ openssl ];
+  depends = [ "glibc" "openssl" ];  # メタデータオーバーライド
+};
 ```
 
-### parser.py
+### flake.nix での登録
 
-bash を subprocess で呼び出し、PKGBUILD を `source` して変数を動的に抽出する。
+```nix
+newpkg = mkArchFromPKGBUILD { pkgbuild = ./packages/newpkg/PKGBUILD; };
 
-抽出する情報:
-- スカラ変数: `pkgname`, `pkgver`, `pkgrel`, `pkgdesc`, `url`, `epoch`
-- 配列変数: `arch`, `license`, `depends`, `makedepends`, `source`, `sha256sums` 等
-- 関数ボディ: `build()`, `package()`, `prepare()` — `declare -f` で取得
-
-```python
-meta = parse_pkgbuild("/path/to/PKGBUILD")
-# meta["pkgname"] = "coreutils"
-# meta["depends"] = ["glibc", "acl", "attr"]
-# meta["build_body"] = "cd build\n../configure ..."
+# packageDefs に追加
+packageDefs = {
+  inherit ... newpkg;
+};
 ```
 
-### depmap.py
+## API
 
-Arch パッケージ名から nixpkgs 属性名へのマッピング。
-90 以上の手動マッピングとヒューリスティックを提供する。
+```nix
+{
+  pkgbuild,                      # Path: PKGBUILD ファイルパス（必須）
+  extraNativeBuildInputs ? [],   # 追加ビルドツール
+  extraBuildInputs ? [],         # 追加ビルドライブラリ
+  files ? null,                  # Stage 2 カスタムファイル配置スクリプト
 
-```python
-resolve_dep("gcc-libs")   # → "gcc.cc.lib"
-resolve_dep("python")     # → "python3"
-resolve_dep("pkg-config") # → "pkg-config"
-resolve_dep("zlib")       # → "zlib"
+  # メタデータオーバーライド（null = PKGBUILD から自動取得）
+  pname ? null,
+  version ? null,
+  pkgdesc ? null,
+  url ? null,
+  license ? null,
+  arch ? null,
+  depends ? null,
+  makedepends ? null,
+  provides ? null,
+  conflicts ? null,
+  replaces ? null,
+  backup ? null,
+  groups ? null,
+}
+```
+
+戻り値: `{ built, tarball, arch }` — 既存パッケージと同じ形式。
+
+## 内部構成
+
+### parsePKGBUILD (IFD)
+
+PKGBUILD を bash で `source` し、jq で JSON に変換、`builtins.fromJSON` で Nix attrset に読み込む。
+
+```
+PKGBUILD → [bash source + jq] → JSON → builtins.fromJSON → Nix attrset
+```
+
+抽出するフィールド: pkgname, pkgver, pkgrel, epoch, pkgdesc, url, source, sha256sums,
+sha512sums, b2sums, md5sums, depends, makedepends, provides, conflicts, replaces,
+backup, groups, license, arch, options
+
+### fetchSource
+
+PKGBUILD の `source=()` エントリを Nix の fetcher に変換する。
+
+| PKGBUILD 形式 | Nix 変換先 |
+|---|---|
+| `https://...file.tar.gz` | `pkgs.fetchurl { url; sha256; }` |
+| `name::https://...` | `pkgs.fetchurl { url; sha256; }` (name:: 除去) |
+| `git+https://...#tag=v1.0` | `pkgs.fetchgit { url; rev; hash; }` |
+| `local-file.patch` | `${builtins.dirOf pkgbuild}/filename` |
+
+sha256sums/sha512sums/md5sums 対応。b2sums のみの場合は `lib.fakeHash`。
+
+### resolveDep (depmap.nix)
+
+Arch パッケージ名を nixpkgs の属性に解決する。`lib/depmap.nix` に約 130 エントリのマッピングを持つ。
+
+```
+"gcc-libs" → pkgs.gcc.cc.lib
+"pkg-config" → pkgs.pkg-config
+"python" → pkgs.python3
 ```
 
 バージョン制約（`glibc>=2.27`）は自動的に除去される。
-JSON ファイルからの追加マッピング読み込みにも対応。
-
-### sources.py
-
-PKGBUILD の `source=()` URL を Nix の fetcher 式に変換する。
-
-| 入力 URL パターン | 出力 Nix 式 |
-|-------------------|-------------|
-| `https://.../*.tar.{gz,xz,...}` | `pkgs.fetchurl { ... }` |
-| `https://github.com/owner/repo/archive/...` | `pkgs.fetchFromGitHub { ... }` |
-| `git+https://...#commit=abc` | `builtins.fetchGit { rev = "abc"; ... }` |
-| `git+https://...#tag=v1.0` | `builtins.fetchGit { ref = "refs/tags/v1.0"; ... }` |
-
-### generator.py
-
-パース結果から 3ステージパイプラインの `flake.nix` テンプレートと
-簡略化された `PKGBUILD` を生成する。
-
-`build()` 関数のボディから `--enable-*`, `--disable-*`, `--with-*` 等の
-configure フラグを自動抽出する。
+ドットパス（`gcc.cc.lib`）にも対応。
 
 ## 制限事項
 
-- PKGBUILD は bash スクリプトであるため、完全な静的解析は不可能
-  → bash で `source` して動的に変数を抽出
+- IFD を使用するため、`nix flake check` や `nix flake show` で事前評価が必要
 - split packages（`pkgname` が配列）は未対応
 - 複雑な `prepare()` / `build()` ロジックは手動調整が必要な場合あり
-- 全ての Arch 依存が nixpkgs に存在するとは限らない
-  → 未解決の依存は警告を出力
+- PKGBUILD 内で `makepkg` 固有関数を使用している場合、最小限のスタブのみ提供される

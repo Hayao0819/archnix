@@ -78,7 +78,7 @@ docker run --rm archnix cat /etc/os-release
 | `.#container-image` | Docker イメージ (tar.zst) |
 | `.#default` | = container-image |
 
-`<pkg>` は: filesystem, linux-api-headers, iana-etc, tzdata, glibc, gcc-libs, coreutils
+`<pkg>` は: filesystem, linux-api-headers, iana-etc, tzdata, glibc, gcc-libs, ncurses, readline, coreutils, bash
 
 ## ビルド時間の目安
 
@@ -90,7 +90,10 @@ docker run --rm archnix cat /etc/os-release
 | tzdata | 1 分以下 |
 | glibc | 5-10 分 |
 | gcc-libs | 10-15 分 |
+| ncurses | 1-2 分 |
+| readline | 1 分以下 |
 | coreutils | 2-3 分 |
+| bash | 1-2 分 |
 | rootfs + image | 1 分以下 |
 
 gcc-libs が最も時間がかかる（GCC フルソースビルド）。

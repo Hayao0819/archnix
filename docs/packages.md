@@ -59,19 +59,21 @@ POSIX 形式と right（うるう秒対応）形式の両方を `/usr/share/zone
 
 | 項目 | 値 |
 |------|-----|
-| バージョン | 2.41 |
+| バージョン | 2.42 |
 | arch | x86_64 |
 | 依存 | linux-api-headers, filesystem, tzdata |
-| ソース | https://ftp.gnu.org/gnu/glibc/glibc-2.41.tar.xz |
+| ソース | https://ftp.gnu.org/gnu/glibc/glibc-2.42.tar.xz |
 
 GNU C ライブラリ。全バイナリの基盤。
+バージョンは nixpkgs の glibc と一致させる必要がある（GLIBC_2.xx シンボルの互換性のため）。
 
 ビルドの特徴:
 - 自前の linux-api-headers のビルド出力を `--with-headers` で参照
 - `--prefix=/usr` で FHS パスに設定
 - 別ディレクトリビルド（`mkdir build && cd build && ../configure`）
 - `hardeningDisable = [ "fortify" "stackprotector" ]`（glibc 自身のビルドでは使用不可）
-- `/lib64/ld-linux-x86-64.so.2` → `/usr/lib/ld-linux-x86-64.so.2` シンボリックリンク生成
+- ランタイム .so を `lib64/` から `usr/lib/` に移動（Arch スタイル usr-merge）
+- `/lib64/ld-linux-x86-64.so.2` → `/usr/lib/ld-linux-x86-64.so.2` 互換シンボリックリンク生成
 
 ### gcc-libs
 
@@ -108,23 +110,76 @@ GNU 基本ユーティリティ（ls, cp, mv, cat, etc.）。
 - nixpkgs ライブラリ依存なし（`--without-openssl`, `--without-gmp`）
 - `--enable-no-install-program=groups,hostname,kill,uptime`
 
+### ncurses
+
+| 項目 | 値 |
+|------|-----|
+| バージョン | 6.6 |
+| arch | x86_64 |
+| 依存 | glibc, gcc-libs |
+| ソース | https://invisible-mirror.net/archives/ncurses/ncurses-6.6.tar.gz |
+
+System V Release 4.0 curses エミュレーションライブラリ。
+
+ビルドの特徴:
+- `--enable-widec` でワイド文字対応のみビルド
+- 非ワイド版（libncurses.so 等）はリンカスクリプトで互換性を提供
+- tic/tinfo 互換シンボリックリンクを生成
+
+### readline
+
+| 項目 | 値 |
+|------|-----|
+| バージョン | 8.3.003 |
+| arch | x86_64 |
+| 依存 | glibc, ncurses |
+| ソース | https://ftp.gnu.org/gnu/readline/readline-8.3.tar.gz |
+
+GNU readline ライブラリ。コマンドライン編集機能を提供。
+
+ビルドの特徴:
+- 公式パッチ 3 件適用
+- `SHLIB_LIBS=-lncurses` でリンク
+- `/etc/inputrc` デフォルト設定ファイルを同梱
+
+### bash
+
+| 項目 | 値 |
+|------|-----|
+| バージョン | 5.3.009 |
+| arch | x86_64 |
+| 依存 | readline, glibc, ncurses |
+| ソース | https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz |
+
+GNU Bourne Again Shell。コンテナのデフォルトシェル。
+
+ビルドの特徴:
+- 公式パッチ 9 件適用
+- `--with-installed-readline` で archnix の readline を使用（ビルド時は nixpkgs の readline）
+- システム設定: `/etc/bash.bashrc`, `/etc/bash.bash_logout`
+- ユーザースケルトン: `/etc/skel/.bashrc`, `/etc/skel/.bash_profile`, `/etc/skel/.bash_logout`
+- `/usr/bin/sh` → `bash` シンボリックリンク
+
 ## ビルド順序
 
 依存関係の根本から:
 
 ```
-1. filesystem        (依存なし)
-2. linux-api-headers (依存なし)
-3. iana-etc          (依存なし)
-4. tzdata            (依存なし)
-5. glibc             (← linux-api-headers)
-6. gcc-libs          (← glibc [ビルド時])
-7. coreutils         (← glibc [ビルド時])
+ 1. filesystem        (依存なし)
+ 2. linux-api-headers (依存なし)
+ 3. iana-etc          (依存なし)
+ 4. tzdata            (依存なし)
+ 5. glibc             (← linux-api-headers)
+ 6. gcc-libs          (← glibc [ビルド時])
+ 7. ncurses           (← glibc, gcc-libs)
+ 8. readline          (← glibc, ncurses)
+ 9. coreutils         (← glibc [ビルド時])
+10. bash              (← readline, glibc, ncurses)
 ```
 
 ## 未実装パッケージ（base グループ残り）
 
-bash, file, findutils, gawk, grep, sed, tar, gettext,
+file, findutils, gawk, grep, sed, tar, gettext,
 bzip2, gzip, xz, procps-ng, psmisc, pciutils, iputils, iproute2,
 util-linux, shadow, licenses,
 pacman, archlinux-keyring, systemd, systemd-sysvcompat

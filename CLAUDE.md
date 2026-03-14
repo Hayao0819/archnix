@@ -36,6 +36,7 @@ archnix/
 │   ├── bash/               # GNU Bash
 │   └── <pkg-name>/
 │       └── default.nix     # 3ステージビルド定義
+└── docs/                   # プロジェクトドキュメント
 ```
 
 ## 3-Stage Pipeline (Tony Finn方式)

@@ -1,6 +1,6 @@
 # パッケージ追加ガイド
 
-## 手動追加
+## 方法 1: 手動定義（推奨）
 
 ### 1. ディレクトリ作成
 
@@ -26,8 +26,11 @@ let
       hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     };
 
-    # ビルドツールのみ（nixpkgs ライブラリは使わない）
+    # ビルドツール
     nativeBuildInputs = with pkgs; [ ];
+
+    # ライブラリ依存（使用する場合は対応 archnix パッケージが必要）
+    buildInputs = with pkgs; [ ];
 
     configureFlags = [
       "--prefix=/usr"
@@ -51,25 +54,15 @@ in {
     inherit tarball version;
     pname = "<pkgname>";
     pkgrel = "1";
-    pkgbuild = ./PKGBUILD;
+    pkgdesc = "Package description";
+    url = "https://example.com";
+    license = [ "GPL-3.0-or-later" ];
+    depends = [ "glibc" ];
   };
 }
 ```
 
-### 3. PKGBUILD 作成
-
-```bash
-pkgname=<pkgname>
-pkgver=1.0
-pkgrel=1
-pkgdesc='Description'
-arch=('x86_64')
-url='https://example.com'
-license=('GPL-3.0-or-later')
-depends=('glibc')
-```
-
-### 4. flake.nix に登録
+### 3. flake.nix に登録
 
 `flake.nix` に以下を追加:
 
@@ -79,14 +72,15 @@ depends=('glibc')
 
 `packageDefs` にも追加。
 
-### 5. ハッシュ修正
+### 4. git add して ハッシュ修正
 
 ```bash
+git add packages/<pkgname>/
 nix build .#<pkgname>-built
 # hash mismatch エラーから正しいハッシュをコピーして default.nix を更新
 ```
 
-### 6. 動作確認
+### 5. 動作確認
 
 ```bash
 # 3ステージ全てビルド
@@ -94,22 +88,20 @@ nix build .#<pkgname>
 
 # 中身確認
 tar -tf result/*.pkg.tar.zst
+
+# コンテナに含めてテスト
+nix build .#container-image && docker load < result
+docker run --rm archnix <pkgname> --version
 ```
 
-## pkgbuild2nix による自動生成
+## 方法 2: mkArchFromPKGBUILD（PKGBUILD ベース）
 
-```bash
-# Arch 公式リポから変換
-python -m pkgbuild2nix --from-repo extra/<pkgname> -o packages/<pkgname>/
+既存の PKGBUILD ファイルから直接パッケージをビルドする。
+詳細は [mkArchFromPKGBUILD](pkgbuild2nix.md) を参照。
 
-# 生成された default.nix を確認・調整
-# - ハッシュ修正
-# - nixpkgs ライブラリ依存の除去
-# - 必要に応じて configure フラグ調整
-
-# flake.nix に登録
-# ビルド確認
-nix build .#<pkgname>-built
+```nix
+# flake.nix
+<pkgname> = mkArchFromPKGBUILD { pkgbuild = ./packages/<pkgname>/PKGBUILD; };
 ```
 
 ## パッケージ間依存がある場合
@@ -135,12 +127,31 @@ my-package = import ./packages/my-package {
 };
 ```
 
+## カスタムファイル配置
+
+Stage 2 で特定のファイルのみ tarball に含める場合、`files` 引数を使用:
+
+```nix
+tarball = mkArchPackage.mkTarball {
+  inherit built version;
+  pname = "<pkgname>";
+  files = ''
+    if [ -d "${built}/usr" ]; then
+      cp -a ${built}/usr staging/usr
+    fi
+    if [ -d "${built}/etc" ]; then
+      cp -a ${built}/etc staging/etc
+    fi
+  '';
+};
+```
+
 ## チェックリスト
 
 - [ ] `--prefix=/usr` を指定しているか
 - [ ] `dontFixup = true` を設定しているか
-- [ ] nixpkgs ライブラリを `buildInputs` に入れていないか
 - [ ] ハッシュが正しいか
-- [ ] PKGBUILD のメタデータ（depends, arch, license）が正しいか
+- [ ] `mkArch` にメタデータ（pkgdesc, url, license, depends）を指定しているか
 - [ ] `nix build .#<pkg>` で .pkg.tar.zst が生成されるか
 - [ ] 生成された tarball 内のバイナリが `/usr/lib/ld-linux-x86-64.so.2` を参照しているか
+- [ ] `buildInputs` で使用したライブラリの archnix パッケージが実装済みか
