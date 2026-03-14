@@ -1,7 +1,7 @@
 { pkgs, mkArchPackage, linux-api-headers-built }:
 
 let
-  version = "2.41";
+  version = "2.42";
 
   # Stage 1: Build glibc from upstream source
   built = pkgs.stdenv.mkDerivation {
@@ -10,7 +10,7 @@ let
 
     src = pkgs.fetchurl {
       url = "https://ftp.gnu.org/gnu/glibc/glibc-${version}.tar.xz";
-      hash = "sha256-paJrIvVF1rfXs92CjhHkKPJPT6xDyTT7BxtqfQgo6QE=";
+      hash = "sha256-0XdeMuRijmTvkw9DW2e7Y691may2viszW58Z8WUJ8X8=";
     };
 
     dontFixup = true;
