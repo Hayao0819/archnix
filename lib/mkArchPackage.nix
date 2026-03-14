@@ -22,8 +22,17 @@ rec {
           patchelf --set-interpreter /usr/lib/ld-linux-x86-64.so.2 "$f" 2>/dev/null || true
           patchelf --set-rpath /usr/lib "$f" 2>/dev/null || true
         elif file "$f" | grep -q 'ELF.*shared object'; then
-          echo "Patching SO: $f"
-          patchelf --set-rpath /usr/lib "$f" 2>/dev/null || true
+          case "$(basename "$f")" in
+            ld-linux-*)
+              # Dynamic linker must not have RPATH/RUNPATH (glibc asserts this)
+              echo "Clearing RUNPATH on dynamic linker: $f"
+              patchelf --remove-rpath "$f" 2>/dev/null || true
+              ;;
+            *)
+              echo "Patching SO: $f"
+              patchelf --set-rpath /usr/lib "$f" 2>/dev/null || true
+              ;;
+          esac
         fi
       done
 
